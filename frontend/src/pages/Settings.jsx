@@ -19,7 +19,6 @@ import { toast } from 'sonner';
 import { DEFAULT_TVA } from '@/lib/defaults';
 import { exportAll, importAll, getSetting } from '@/lib/db';
 import { downloadBlob } from '@/lib/share';
-import { formatDateTime } from '@/lib/format';
 
 export default function Settings() {
   const nav = useNavigate();

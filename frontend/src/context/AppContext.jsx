@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import { createContext, useContext, useEffect, useState, useCallback, useMemo } from 'react';
 import { getSetting, setSetting, getNextQuoteNumber as dbGetNextQuoteNumber } from '@/lib/db';
 import { DEFAULT_COMPANY } from '@/lib/defaults';
 
@@ -104,28 +104,42 @@ export function AppProvider({ children }) {
     return dbGetNextQuoteNumber();
   }, []);
 
-  return (
-    <AppContext.Provider
-      value={{
-        online,
-        ready,
-        pin,
-        pinEnabled,
-        unlocked,
-        setPin,
-        setPinEnabled,
-        unlock,
-        lock,
-        canInstall: !!installEvent,
-        promptInstall,
-        company,
-        updateCompany,
-        getNextQuoteNumber,
-      }}
-    >
-      {children}
-    </AppContext.Provider>
+  const value = useMemo(
+    () => ({
+      online,
+      ready,
+      pin,
+      pinEnabled,
+      unlocked,
+      setPin,
+      setPinEnabled,
+      unlock,
+      lock,
+      canInstall: !!installEvent,
+      promptInstall,
+      company,
+      updateCompany,
+      getNextQuoteNumber,
+    }),
+    [
+      online,
+      ready,
+      pin,
+      pinEnabled,
+      unlocked,
+      setPin,
+      setPinEnabled,
+      unlock,
+      lock,
+      installEvent,
+      promptInstall,
+      company,
+      updateCompany,
+      getNextQuoteNumber,
+    ]
   );
+
+  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }
 
 export function useApp() {

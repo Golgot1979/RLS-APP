@@ -29,7 +29,8 @@ async function getLogo(url) {
   if (_logoDataUrl) return _logoDataUrl;
   try {
     _logoDataUrl = await fetchAsDataUrl(url);
-  } catch {
+  } catch (err) {
+    console.warn('[pdf] logo asset failed to load:', err);
     _logoDataUrl = null;
   }
   return _logoDataUrl;
@@ -39,7 +40,8 @@ async function getCGVBytes(url) {
   if (_cgvBytes) return _cgvBytes;
   try {
     _cgvBytes = await fetchAsBytes(url);
-  } catch {
+  } catch (err) {
+    console.warn('[pdf] CGV asset failed to load:', err);
     _cgvBytes = null;
   }
   return _cgvBytes;
@@ -67,8 +69,8 @@ export async function buildQuotePDF(quote, companyOverride) {
       try {
         // Preserve aspect ratio: logo image is roughly square-ish with text below
         doc.addImage(logoDataUrl, 'PNG', M, y, 70, 62);
-      } catch {
-        /* ignore */
+      } catch (err) {
+        console.warn('[pdf] logo could not be rendered:', err);
       }
     } else {
       doc.setFillColor(15, 23, 42);
@@ -310,8 +312,8 @@ export async function buildQuotePDF(quote, companyOverride) {
   if (quote.signature?.dataUrl) {
     try {
       doc.addImage(quote.signature.dataUrl, 'PNG', M, y, 220, 90);
-    } catch {
-      /* ignore */
+    } catch (err) {
+      console.warn('[pdf] signature image could not be rendered:', err);
     }
     doc.setFontSize(8);
     doc.setTextColor(100, 116, 139);
@@ -354,8 +356,8 @@ export async function buildQuotePDF(quote, companyOverride) {
     }
     const finalBytes = await devisPdf.save();
     return new Blob([finalBytes], { type: 'application/pdf' });
-  } catch (e) {
-    // If merge fails, return the devis-only PDF
+  } catch (err) {
+    console.warn('[pdf] CGV merge failed, returning devis-only PDF:', err);
     return new Blob([devisBytes], { type: 'application/pdf' });
   }
 }

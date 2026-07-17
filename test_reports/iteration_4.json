@@ -1,0 +1,47 @@
+{
+  "summary": "Iteration 4 = code-quality only changes (empty catch blocks -> console.warn in pdf.js, AppContext memoization via useMemo, unused imports removed in QuoteEditor/Settings). Ran a global frontend smoke test covering every surface potentially impacted by the AppContext memoization change. All 19 checkpoints passed. No regressions detected — PIN flow, Dashboard, QuoteEditor (client + services + rooms + totals 8.1% + CGV), QuoteView (dup/del/edit/PDF/email), Settings (company edit/save/cancel, counter, export, invalid import), lock/unlock — all continue to work as in iterations 2 and 3.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_results_iteration4": {
+    "TEST1_pin_create_1234_unlock_dashboard": "PASS",
+    "TEST2_dashboard_shows_stats_header_offline_indicator": "PASS (En ligne badge, RLS logo, DEVIS/SIGNÉS/TOTAL TTC cards)",
+    "TEST3_new_quote_sequential_number": "PASS - assigned DEV-2026-0001 immediately after 'Nouveau devis'",
+    "TEST4_add_service_default_and_manual": "PASS - services list now has 4 items (3 seed defaults + 1 added), no rerender glitch from AppContext memoization",
+    "TEST5_add_room_salon_via_dropdown": "PASS - room-preset-Salon in DropdownMenu adds 1 room",
+    "TEST6_totals_ht_ttc_tva_8_1_realtime": "PASS - TTC=313.49 CHF, TVA amt=23.49 CHF, TVA rate input=8.1",
+    "TEST7_cgv_checkbox_clickable": "PASS",
+    "TEST8_save_and_view_redirect": "PASS - navigated to /quote/{id} showing view-total 313.49 CHF",
+    "TEST9_quote_view_actions_visible": "PASS - view-duplicate-btn, view-delete-btn, view-edit-btn, PDF and email buttons all present",
+    "TEST10_settings_next_quote_number_display": "PASS - DEV-2026-0001 shown initially in fresh session",
+    "TEST11_save_company_btn_visible_on_dirty": "PASS - button appears after edit, save persists",
+    "TEST12_cancel_company_reverts": "PASS - after typing 'TEMP CHANGE' and clicking Annuler, field reverted to 'RLS Iter4 SA'",
+    "TEST13_reset_counter_btn_resets_to_0001": "PASS - next number = DEV-2026-0001",
+    "TEST14_export_json_download": "PASS - rls-devis-export-2026-07-17.json downloaded",
+    "TEST15_invalid_json_import_error_toast": "PASS - error toast rendered, app not crashed, import-btn still available",
+    "TEST16_dashboard_header_reflects_saved_company": "PASS - header shows 'RLS Iter4 SA' + tagline after save",
+    "TEST17_lock_btn_shows_pin_screen": "PASS - lock-btn triggers pin-lock-screen",
+    "TEST18_wrong_pin_keeps_locked": "PASS - '9999' does not unlock",
+    "TEST19_correct_pin_1234_unlocks": "PASS - dashboard restored"
+  },
+  "context_memoization_check": "AppContext.jsx now returns a useMemo-wrapped value with 13 deps including callbacks. All callbacks are wrapped in useCallback and dependency array is complete. During E2E smoke test: no stale-state bug observed (company update propagated to Dashboard header, PIN state transitions correctly between lock/unlock, getNextQuoteNumber returns fresh sequential values). No hook-order warnings in console. No PAGEERROR events captured.",
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "pdf.js console.warn additions are appropriate for iteration-4 goal (no more silent catch); no functional change to PDF rendering.",
+    "AppContext.jsx useMemo dep array correctly includes installEvent (not canInstall derived value) — good.",
+    "QuoteEditor.jsx unused Select imports removed — verified no runtime usage; formulas use radio-like buttons via [data-testid=formula-select-*] which is a different component.",
+    "Note (carried from iter3): sonner toast (top-center) can briefly cover header controls. Non-blocking. Consider position='top-right' or shorter duration."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (frontend-only run)", "frontend": "100% (19/19 checkpoints)"},
+  "test_credentials": "PIN 1234 (created at first run after IndexedDB clear).",
+  "seed_data_creation": "Created 1 quote DEV-2026-0001 (Client Smoke, 4 services, 1 Salon room, 313.49 CHF TTC).",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Iteration 4 was pure code-quality (no feature changes). Global smoke test covers PIN + Dashboard + Editor (client, services, rooms, totals, CGV, save) + View + Settings (edit/save/cancel, counter reset, export, invalid import) + lock/unlock. All 19 checks pass. If future iterations touch AppContext.jsx again, re-run this smoke script to verify memoization does not introduce stale-state bugs. Note: playwright sessions do not persist IndexedDB across runs, so PIN must be re-created at each fresh test session start.",
+  "rca of the issue": "N/A — no regressions found."
+}
