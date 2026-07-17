@@ -1,0 +1,34 @@
+{
+  "summary": "Frontend smoke test on PWA devis app. Dashboard loads (empty state OK, stats=0, header/lock/settings visible). Two critical blockers found: (1) Quote creation is completely broken — /quote/new route matches with no :id param so `id === 'new'` is false, and getQuote(undefined) throws 'Failed to execute get on IDBObjectStore: No key or key range specified'. Editor shows Uncaught runtime error. (2) PIN first-time setup flow is unreachable — when no PIN is stored, AppContext auto-unlocks (never shows PinLock 'create' step), and Settings 'reset-pin-btn' is disabled ('Aucun code défini'), so user can NEVER create a PIN through the UI. Only tested reachable flows; quote editor / save / view / duplicate / delete / signature / PDF / email flows could not be executed due to blocker #1.",
+  "tested_scope": ["frontend"],
+  "passed": [
+    "App loads and Dashboard renders after boot",
+    "Empty state 'Aucun devis pour le moment' visible on first launch",
+    "Stats display 0 / 0 / 0.00 CHF",
+    "Header shows company name, offline indicator, settings-btn",
+    "Settings page opens via settings-btn and back button works",
+    "PIN toggle and reset-pin-btn testids are present in Settings"
+  ],
+  "failed": [
+    {
+      "area": "QuoteEditor / Routing",
+      "issue": "Navigating to /quote/new (via Nouveau devis button) triggers 'Failed to execute get on IDBObjectStore: No key or key range specified' runtime error. Route `/quote/new` is defined before `/quote/:id` so useParams().id is undefined; QuoteEditor's `isNew = id === 'new'` is false and calls getQuote(undefined). Editor never mounts. All quote creation flows are blocked.",
+      "evidence": "Screenshot shows Uncaught runtime errors overlay; input-client-name selector not found (0 testids in editor DOM); URL is /quote/new. Stack trace points to getQuote in QuoteEditor useEffect.",
+      "priority": "HIGH"
+    },
+    {
+      "area": "PIN first-time setup",
+      "issue": "There is no reachable UI path to create a PIN at first launch. AppContext auto-unlocks when `!storedPin`, so PinLock's create/confirm step is never rendered. In Settings, reset-pin-btn is disabled with text 'Aucun code défini' when no PIN exists — user cannot create one. This contradicts the required feature 'create 4-digit PIN on first launch'.",
+      "evidence": "Settings screenshot shows reset-pin-btn disabled; AppContext.jsx lines 27-30 auto-unlock when no PIN stored; PinLock only shown when !unlocked.",
+      "priority": "HIGH"
+    }
+  ],
+  "action_items": [
+    "Fix QuoteEditor route: either change `isNew` detection to `id === 'new' || !id`, or set the /quote/new route to explicitly pass id='new' (e.g. `element={<QuoteEditor isNew />}`), or reorder/rewrite routing so useParams returns 'new'. Guard getQuote against undefined ids as defense-in-depth.",
+    "Fix PIN setup UX: either (a) always show PinLock 'create' step on first launch when pinEnabled && !pin (do not auto-unlock), or (b) enable reset-pin-btn in Settings when no PIN exists to allow initial creation.",
+    "Retest full quote flow (services, rooms, formulas, TVA calc, override, signature, CGV, save, PDF, share, duplicate, delete, signed badge) after blocker #1 is fixed."
+  ],
+  "success_rate": {"backend": "N/A (frontend-only app)", "frontend": "~25% (only dashboard/settings shell verified; quote creation and PIN setup blocked)"},
+  "retest_needed": true,
+  "full_testing_deferred": true
+}
