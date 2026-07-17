@@ -1,0 +1,105 @@
+{
+  "theme": "light_theme_only",
+  "reasoning": "Outdoor field use on mobile devices by moving/facility technicians requires a high-contrast Light Theme to combat screen glare. Dark mode is strictly forbidden to maintain the 'paper document' trust factor.",
+  "typography": {
+    "fonts": {
+      "headings": "Outfit",
+      "body": "Manrope",
+      "monospace": "IBM Plex Mono"
+    },
+    "scale": {
+      "h1": "text-3xl sm:text-4xl tracking-tight font-bold text-slate-900",
+      "h2": "text-2xl sm:text-3xl tracking-tight font-semibold text-slate-800",
+      "h3": "text-xl sm:text-2xl font-medium text-slate-800",
+      "h4": "text-lg font-medium text-slate-700",
+      "body": "text-base leading-relaxed text-slate-600",
+      "small": "text-sm text-slate-500",
+      "tiny_label": "text-xs uppercase tracking-[0.1em] font-bold text-slate-500"
+    }
+  },
+  "colors": {
+    "archetype": "Swiss & High-Contrast",
+    "primary": "#0F172A",
+    "accent": "#D52B1E",
+    "background": "#F8FAFC",
+    "surface": "#FFFFFF",
+    "border": "#E2E8F0",
+    "text": {
+      "primary": "#0F172A",
+      "secondary": "#475569",
+      "disabled": "#94A3B8"
+    },
+    "status": {
+      "success": "#059669",
+      "error": "#DC2626",
+      "warning": "#D97706",
+      "offline": "#64748B"
+    }
+  },
+  "layouts": {
+    "global": "Mobile-first strict container. On desktop, constrain the app to a mobile-like column (max-w-md or max-w-lg mx-auto) with a subtle shadow and bg-white to simulate a device.",
+    "spacing": "Generous tap targets (min 48px height). Use p-4 to p-6 for main screen padding.",
+    "patterns": [
+      "App Shell: Fixed top header (white, border-b border-slate-200, z-50). Fixed bottom action bar (z-50) for primary CTAs like 'Enregistrer' or 'Suivant'.",
+      "Cards: 1px solid border-slate-200, bg-white, shadow-sm, rounded-xl. NO glassmorphism.",
+      "Bento Grid: For the dashboard history, use clear stacked cards with distinct 'Amount (CHF)', 'Date', and 'Status' areas.",
+      "Forms: Vertical stacking. Labels above inputs. Group related fields (e.g., Client Info, Rooms) into separate visual cards."
+    ]
+  },
+  "components": {
+    "button": "Rounded-lg. h-12 or h-14 for fat-finger ease. Primary: bg-slate-900 text-white. Accent (Swiss Red): bg-[#D52B1E] text-white. Include active:scale-95 for tactile feedback.",
+    "input": "h-12 or h-14, rounded-lg, border-slate-300, bg-slate-50 focus:bg-white focus:ring-2 focus:ring-slate-900 focus:border-slate-900. Text size at least 16px to prevent iOS auto-zoom.",
+    "stepper": "Custom counter with large + and - buttons (min 44x44px) flanking a bold read-only quantity number. Essential for fast item addition in the field.",
+    "accordion": "Used for 'Pièces + Meubles' (Rooms + Furniture). Large hit area. Chevron indicator on the right.",
+    "canvas_signature": "Clear bordered area (border-dashed border-slate-300 bg-slate-50), min-h-[200px]. Must include an 'Effacer' (Clear) text button inside or right below.",
+    "pin_screen": "Full screen overlay. Minimalist. 4 large empty circles for digits. A custom large numpad (grid-cols-3) with big circular buttons (64x64px, bg-slate-100 active:bg-slate-200)."
+  },
+  "motion": {
+    "page_transitions": "Slide in/out horizontally to mimic native mobile OS flows.",
+    "micro_interactions": "Tap states (active:bg-slate-100, active:scale-[0.98]) are critical since offline apps lack immediate network loading spinners.",
+    "accordion": "Smooth height expansion for dynamic room/furniture additions."
+  },
+  "visual_enhancers": {
+    "offline_indicator": "Small pill at the top right of the header. Green dot 'En ligne', Gray dot 'Hors ligne'.",
+    "borders": "Rely heavily on 1px solid borders (border-slate-200) rather than shadows to define sections. It increases clarity under bright sunlight."
+  },
+  "accessibility": {
+    "contrast": "Strict WCAG AA for all text. No light gray text on white backgrounds.",
+    "touch_targets": "Minimum 48x48px for ALL interactive elements, links, and icons.",
+    "test_ids": "MANDATORY: Add data-testid to every input, button, and dynamic list item."
+  },
+  "image_urls": [
+    {
+      "url": "https://images.unsplash.com/photo-1624137527136-66e631bdaa0e?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2NzR8MHwxfHNlYXJjaHwyfHxtb3ZpbmclMjBib3hlcyUyMGNsZWFuJTIwbWluaW1hbHxlbnwwfHx8fDE3ODQyNjgwNDJ8MA&ixlib=rb-4.1.0&q=85",
+      "description": "Clean minimal moving boxes",
+      "category": "PIN Screen background (blurred/low opacity) or Dashboard empty state graphic."
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1663349348136-9aee7145766e?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1NjZ8MHwxfHNlYXJjaHwyfHxzd2lzcyUyMGFscHMlMjBtaW5pbWFsJTIwYXJjaGl0ZWN0dXJlfGVufDB8fHx8MTc4NDI2ODA0Mnww&ixlib=rb-4.1.0&q=85",
+      "description": "Minimal Swiss Alps Architecture",
+      "category": "Optional header banner image for settings or profile view."
+    }
+  ],
+  "instructions_to_main_agent": [
+    "Core Requirement: The app is offline-first. Implement IndexedDB (using idb or Dexie) and Service Workers early.",
+    "Implement a 4-digit PIN lock screen on mount. The PIN should be locally verified (e.g., hardcoded or user-set in local storage).",
+    "Math: Apply exactly 8.1% TVA. Currency is CHF. Total TTC = Total HT + (Total HT * 0.081). Add an override input if the user needs to manually adjust the final price.",
+    "Form Builder: The quote form must allow dynamic addition of rooms (Pièces) and, within them, furniture (Meubles) with quantities.",
+    "PDF Generation: Use jsPDF and html2canvas. Render a hidden, highly formatted HTML invoice template with RLS Facility Sàrl logo/info, then convert to PDF.",
+    "Sharing: Use navigator.share({ files: [pdfFile] }) for the native Web Share API (sends to Mail app on mobile). Fallback to mailto: if unavailable.",
+    "Install App (PWA): Include a visible 'Installer l\\'app' button leveraging the beforeinstallprompt event.",
+    "Keep styling strictly corporate/B2B. No purple gradients. No rounded-full pill buttons everywhere, stick to rounded-lg for a structured look."
+  ],
+  "UNIVERSAL_GUIDELINES_FOR_MAIN_AGENT": [
+    "You tend to converge toward generic, 'on distribution' outputs. Avoid the 'AI slop' aesthetic.",
+    "DO NOT use dark colors as gradients.",
+    "Don't make generic centered layouts. Use clear left-aligned typography for readability.",
+    "You MUST NOT apply universal transitions (e.g. transition: all). Target specific properties.",
+    "You MUST NOT center align the app container (.App { text-align: center; }).",
+    "NEVER use AI assistant Emoji characters (🤖🧠💭💡🔮🎯) for icons. Use Phosphor Icons or Lucide.",
+    "Every interaction needs micro-animations (hover states, active scaling).",
+    "Prioritize using pre-existing components from src/components/ui.",
+    "Use 'sonner' for toasts. Notifications are vital for offline save confirmations.",
+    "All interactive elements MUST include data-testid attributes."
+  ]
+}
