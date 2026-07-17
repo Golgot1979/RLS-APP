@@ -2,11 +2,13 @@ import { uid } from './format';
 
 export const COMPANY = {
   name: 'RLS Facility Sàrl',
-  tagline: 'Déménagement · Nettoyage · Services à domicile',
+  tagline: "La propreté, c'est nous !",
   address: '',
   phone: '',
   email: '',
   iban: '',
+  logoUrl: '/logo.png',
+  cgvUrl: '/cgv.pdf',
 };
 
 export const DEFAULT_TVA = 8.1;

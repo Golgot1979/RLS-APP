@@ -24,8 +24,9 @@ export function AppProvider({ children }) {
       const enabled = storedEnabled === null ? true : storedEnabled;
       setPinState(storedPin);
       setPinEnabledState(enabled);
-      // If no PIN set OR PIN disabled → auto-unlock
-      if (!enabled || !storedPin) {
+      // Auto-unlock only when PIN is explicitly disabled.
+      // When enabled but no PIN yet → show PinLock in "create" mode.
+      if (!enabled) {
         setUnlocked(true);
       }
       setReady(true);
@@ -57,6 +58,8 @@ export function AppProvider({ children }) {
   const setPin = useCallback(async (newPin) => {
     await setSetting(PIN_KEY, newPin);
     setPinState(newPin);
+    // Immediately unlock the app after PIN creation/change
+    if (newPin) setUnlocked(true);
   }, []);
 
   const setPinEnabled = useCallback(async (enabled) => {

@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
-  <rect width="200" height="200" rx="32" fill="#0F172A"/>
-  <rect x="30" y="30" width="60" height="60" fill="#D52B1E"/>
-  <text x="100" y="128" text-anchor="middle" font-family="Georgia, serif" font-size="52" font-weight="700" fill="#F8FAFC" letter-spacing="-2">RLS</text>
-  <text x="100" y="162" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="500" fill="#94A3B8" letter-spacing="6">FACILITY</text>
-</svg>

@@ -85,6 +85,35 @@ let webpackConfig = {
     },
     configure: (webpackConfig) => {
 
+      // Ignore missing source maps in third-party libs (e.g. pdf-lib references)
+      webpackConfig.module.rules.forEach((rule) => {
+        if (Array.isArray(rule.oneOf)) {
+          rule.oneOf.forEach((one) => {
+            if (one.use) {
+              const uses = Array.isArray(one.use) ? one.use : [one.use];
+              uses.forEach((u) => {
+                if (u && u.loader && u.loader.includes('source-map-loader')) {
+                  one.exclude = one.exclude || [];
+                  const excl = Array.isArray(one.exclude) ? one.exclude : [one.exclude];
+                  excl.push(/node_modules\/(pdf-lib|pako)/);
+                  one.exclude = excl;
+                }
+              });
+            }
+          });
+        }
+        if (rule.loader && rule.loader.includes && rule.loader.includes('source-map-loader')) {
+          rule.exclude = rule.exclude || [];
+          const excl = Array.isArray(rule.exclude) ? rule.exclude : [rule.exclude];
+          excl.push(/node_modules\/(pdf-lib|pako)/);
+          rule.exclude = excl;
+        }
+      });
+      webpackConfig.ignoreWarnings = [
+        ...(webpackConfig.ignoreWarnings || []),
+        /Failed to parse source map/,
+      ];
+
       // Add ignored patterns to reduce watched directories
         webpackConfig.watchOptions = {
           ...webpackConfig.watchOptions,

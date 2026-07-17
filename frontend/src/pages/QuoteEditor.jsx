@@ -49,10 +49,10 @@ import {
 import { buildQuotePDF, pdfFileName } from '@/lib/pdf';
 import { downloadBlob } from '@/lib/share';
 
-export default function QuoteEditor() {
+export default function QuoteEditor({ isNewRoute = false }) {
   const { id } = useParams();
   const nav = useNavigate();
-  const isNew = id === 'new';
+  const isNew = isNewRoute || !id || id === 'new';
   const [quote, setQuote] = useState(null);
   const [saving, setSaving] = useState(false);
 

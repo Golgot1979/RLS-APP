@@ -1,0 +1,40 @@
+{
+  "summary": "Iteration 2 retest after E1 fixed both HIGH blockers from iteration 1. Both fixes verified: (1) /quote/new now correctly renders QuoteEditor with isNewRoute prop — no more getQuote(undefined) crash. (2) PinLock 'Créez votre code PIN' screen is shown on first launch (AppContext no longer auto-unlocks when pinEnabled && !pin). Ran a full end-to-end mobile viewport (420x900) scenario: clear IndexedDB → PIN create (1234/1234) → auto-unlock to Dashboard → reload → unlock with 1234 → mismatch resets to create step → new quote → fill client → add service → add Salon room → add Canapé from furniture menu → toggle formula (Total TTC live-updates with TVA 8.1% → 313.49 CHF) → override total 999 shows 'Ajusté' badge → tick CGV → draw signature → Save & envoyer → PDF download (devis-DEV-2026-5203-jean-test.pdf, jsPDF + pdf-lib CGV merge OK) → Settings shows reset-pin-btn enabled + pin-toggle. All critical flows PASS.",
+  "tested_scope": ["frontend"],
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "passed": [
+    "PIN create step shown on 1st launch (title 'Créez votre code PIN')",
+    "1234/1234 creates PIN and unlocks to Dashboard immediately",
+    "After reload, 'Entrez votre code PIN' shown, 1234 unlocks",
+    "PIN mismatch triggers reset back to create step",
+    "new-quote-btn navigates to /quote/new and QuoteEditor renders (no runtime error)",
+    "Client fields, add/remove service, add room 'Salon', add 'Canapé' furniture all work",
+    "Formula toggle updates Total TTC live with TVA 8.1%",
+    "input-override-total sets custom TTC and shows 'Ajusté' badge",
+    "checkbox-cgv togglable, signature canvas draws",
+    "save-view-btn persists to IndexedDB and redirects to /quote/:id",
+    "save-pdf-btn triggers .pdf download (jsPDF + pdf-lib merge OK)",
+    "Settings: reset-pin-btn enabled when pin exists, pin-toggle present"
+  ],
+  "minor_observations": [
+    "Full page reload via page.goto('/') correctly re-locks the app (PinLock shown) — expected since PIN is enabled. Not a bug but worth noting for testers using page.goto between steps.",
+    "Furniture Stepper +/- buttons don't expose testids like 'furniture-qty-{id}-plus' — only the container has the testid. Not blocking but would make automation easier if the +/- buttons had dedicated data-testid suffixes."
+  ],
+  "critical_code_review_comments": [
+    "AppContext auto-unlock logic is now correct. Consider adding a lock-on-visibility-change (document visibilitychange) so backgrounding the PWA re-prompts for PIN — nice-to-have for a security-focused offline app.",
+    "In QuoteEditor.persist(), status is derived only from quote.signature — if user clears signature after signing, status flips back to draft. Consider whether that's intended.",
+    "Stepper subcomponent could expose per-button testids ({testId}-plus / {testId}-minus) to improve testability."
+  ],
+  "updated_files": [],
+  "test_report_links": [],
+  "success_rate": {"backend": "N/A (frontend-only PWA)", "frontend": "~100% (all listed features pass)"},
+  "test_credentials": "PIN: 1234",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Both HIGH bugs from iteration 1 are fixed. IndexedDB must be cleared to re-test the first-launch/create flow. Note that page.goto to the app root fully re-initialises AppProvider and shows PinLock when pinEnabled && pin is set — this is expected behavior, not a bug."
+}

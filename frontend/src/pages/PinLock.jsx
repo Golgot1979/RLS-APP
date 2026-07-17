@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useApp } from '@/context/AppContext';
 import { Delete } from 'lucide-react';
 import { COMPANY } from '@/lib/defaults';
+import { Logo } from '@/components/Logo';
 
 export default function PinLock() {
   const { pin, setPin, unlock } = useApp();
@@ -74,10 +75,8 @@ export default function PinLock() {
     >
       <div className="w-full max-w-sm">
         <div className="flex flex-col items-center mb-8">
-          <div className="mb-4 flex h-14 w-14 items-center justify-center bg-slate-900 rounded-xl">
-            <div className="h-4 w-4 bg-[#D52B1E]" />
-          </div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight" style={{ fontFamily: 'Outfit, sans-serif' }}>
+          <Logo size={96} />
+          <h1 className="mt-6 text-2xl font-bold text-slate-900 tracking-tight text-center" style={{ fontFamily: 'Outfit, sans-serif' }}>
             {titleByStep[step]}
           </h1>
           <p className="mt-1 text-sm text-slate-500 text-center">{subByStep[step]}</p>

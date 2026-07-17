@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { OfflineIndicator } from '@/components/OfflineIndicator';
 import { InstallButton } from '@/components/InstallButton';
+import { Logo } from '@/components/Logo';
 import {
   Plus,
   Search,
@@ -91,15 +92,13 @@ export default function Dashboard() {
       <header className="sticky top-0 z-40 bg-white border-b border-slate-200">
         <div className="mx-auto max-w-lg px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center bg-slate-900 rounded-lg">
-              <div className="h-2.5 w-2.5 bg-[#D52B1E]" />
-            </div>
+            <Logo size={36} />
             <div className="leading-tight">
               <div className="text-sm font-semibold text-slate-900" style={{ fontFamily: 'Outfit, sans-serif' }}>
                 {COMPANY.name}
               </div>
-              <div className="text-[10px] uppercase tracking-[0.14em] text-slate-500 font-semibold">
-                Devis hors-ligne
+              <div className="text-[10px] uppercase tracking-[0.12em] text-amber-500 font-bold italic">
+                {COMPANY.tagline}
               </div>
             </div>
           </div>

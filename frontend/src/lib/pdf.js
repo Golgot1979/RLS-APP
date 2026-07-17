@@ -1,36 +1,85 @@
 import { jsPDF } from 'jspdf';
+import { PDFDocument } from 'pdf-lib';
 import { COMPANY, computeTotals } from './defaults';
 import { formatCHF, formatDate } from './format';
 
-// Draw the PDF for the given quote. Returns a Blob.
+// Cached asset loads
+let _logoDataUrl = null;
+let _cgvBytes = null;
+
+async function fetchAsDataUrl(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Failed to load ${url}`);
+  const blob = await res.blob();
+  return await new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result);
+    r.onerror = reject;
+    r.readAsDataURL(blob);
+  });
+}
+
+async function fetchAsBytes(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Failed to load ${url}`);
+  return new Uint8Array(await res.arrayBuffer());
+}
+
+async function getLogo() {
+  if (_logoDataUrl) return _logoDataUrl;
+  try {
+    _logoDataUrl = await fetchAsDataUrl(COMPANY.logoUrl);
+  } catch {
+    _logoDataUrl = null;
+  }
+  return _logoDataUrl;
+}
+
+async function getCGVBytes() {
+  if (_cgvBytes) return _cgvBytes;
+  try {
+    _cgvBytes = await fetchAsBytes(COMPANY.cgvUrl);
+  } catch {
+    _cgvBytes = null;
+  }
+  return _cgvBytes;
+}
+
+// Build the devis PDF as a Blob (jsPDF), then merge CGV pages at the end.
 export async function buildQuotePDF(quote) {
+  const [logoDataUrl, cgvBytes] = await Promise.all([getLogo(), getCGVBytes()]);
+
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
   const pageW = doc.internal.pageSize.getWidth();
   const pageH = doc.internal.pageSize.getHeight();
-  const M = 40; // margin
+  const M = 40;
   let y = M;
 
   const totals = computeTotals(quote);
 
   const drawHeader = () => {
-    // Left: company block
-    doc.setFillColor(15, 23, 42);
-    doc.rect(M, y, 46, 46, 'F');
-    doc.setFillColor(213, 43, 30);
-    doc.rect(M + 8, y + 8, 14, 14, 'F');
-    doc.setTextColor(248, 250, 252);
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(11);
-    doc.text('RLS', M + 34, y + 30, { align: 'right' });
+    // Logo
+    if (logoDataUrl) {
+      try {
+        // Preserve aspect ratio: logo image is roughly square-ish with text below
+        doc.addImage(logoDataUrl, 'PNG', M, y, 70, 62);
+      } catch {
+        /* ignore */
+      }
+    } else {
+      doc.setFillColor(15, 23, 42);
+      doc.rect(M, y, 46, 46, 'F');
+    }
 
+    // Company name block (right of logo)
     doc.setTextColor(15, 23, 42);
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(14);
-    doc.text(COMPANY.name, M + 60, y + 18);
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(9);
-    doc.setTextColor(71, 85, 105);
-    doc.text(COMPANY.tagline, M + 60, y + 32);
+    doc.setFontSize(15);
+    doc.text(COMPANY.name, M + 82, y + 22);
+    doc.setFont('helvetica', 'italic');
+    doc.setFontSize(10);
+    doc.setTextColor(245, 158, 11); // amber, matching logo yellow
+    doc.text(COMPANY.tagline, M + 82, y + 40);
 
     // Right: DEVIS block
     doc.setFont('helvetica', 'bold');
@@ -40,10 +89,10 @@ export async function buildQuotePDF(quote) {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(10);
     doc.setTextColor(71, 85, 105);
-    doc.text(`N° ${quote.quoteNumber}`, pageW - M, y + 36, { align: 'right' });
-    doc.text(`Date : ${formatDate(quote.createdAt)}`, pageW - M, y + 50, { align: 'right' });
+    doc.text(`N° ${quote.quoteNumber}`, pageW - M, y + 38, { align: 'right' });
+    doc.text(`Date : ${formatDate(quote.createdAt)}`, pageW - M, y + 52, { align: 'right' });
 
-    y += 74;
+    y += 76;
     doc.setDrawColor(226, 232, 240);
     doc.line(M, y, pageW - M, y);
     y += 16;
@@ -51,7 +100,7 @@ export async function buildQuotePDF(quote) {
 
   const drawClient = () => {
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(10);
+    doc.setFontSize(9);
     doc.setTextColor(100, 116, 139);
     doc.text('CLIENT', M, y);
     doc.text('PRESTATION', pageW / 2 + 10, y);
@@ -221,7 +270,7 @@ export async function buildQuotePDF(quote) {
   }
 
   // Signature
-  ensureSpace(160);
+  ensureSpace(180);
   y += 20;
   doc.setDrawColor(226, 232, 240);
   doc.line(M, y, pageW - M, y);
@@ -234,14 +283,18 @@ export async function buildQuotePDF(quote) {
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
   doc.setTextColor(15, 23, 42);
-  doc.text('Le client reconnaît avoir pris connaissance des CGV et accepte le présent devis.', M, y);
-  y += 14;
+  doc.text(
+    'Le client reconnaît avoir pris connaissance des conditions générales de vente\nannexées au présent devis et accepte les termes.',
+    M,
+    y
+  );
+  y += 26;
 
   if (quote.signature?.dataUrl) {
     try {
       doc.addImage(quote.signature.dataUrl, 'PNG', M, y, 220, 90);
     } catch {
-      /* ignore invalid image */
+      /* ignore */
     }
     doc.setFontSize(8);
     doc.setTextColor(100, 116, 139);
@@ -257,20 +310,33 @@ export async function buildQuotePDF(quote) {
   }
 
   // Footer
+  const stampCGVMention = 'CGV annexées au présent document.';
   const pageCount = doc.getNumberOfPages();
   for (let i = 1; i <= pageCount; i++) {
     doc.setPage(i);
     doc.setFontSize(8);
     doc.setTextColor(148, 163, 184);
-    doc.text(
-      `${COMPANY.name} · ${COMPANY.tagline}`,
-      M,
-      pageH - 24
-    );
+    doc.text(`${COMPANY.name} · ${COMPANY.tagline}`, M, pageH - 24);
+    doc.text(stampCGVMention, pageW / 2, pageH - 24, { align: 'center' });
     doc.text(`Page ${i}/${pageCount}`, pageW - M, pageH - 24, { align: 'right' });
   }
 
-  return doc.output('blob');
+  const devisBytes = new Uint8Array(doc.output('arraybuffer'));
+
+  // Merge CGV pages
+  try {
+    const devisPdf = await PDFDocument.load(devisBytes);
+    if (cgvBytes) {
+      const cgvPdf = await PDFDocument.load(cgvBytes);
+      const copied = await devisPdf.copyPages(cgvPdf, cgvPdf.getPageIndices());
+      copied.forEach((p) => devisPdf.addPage(p));
+    }
+    const finalBytes = await devisPdf.save();
+    return new Blob([finalBytes], { type: 'application/pdf' });
+  } catch (e) {
+    // If merge fails, return the devis-only PDF
+    return new Blob([devisBytes], { type: 'application/pdf' });
+  }
 }
 
 export function pdfFileName(quote) {

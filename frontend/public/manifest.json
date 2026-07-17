@@ -1,13 +1,19 @@
 {
   "short_name": "RLS Devis",
-  "name": "RLS Facility – Devis Hors-Ligne",
-  "description": "Créez, signez et envoyez des devis de déménagement / services même sans connexion.",
+  "name": "RLS Facility Sàrl – Devis Hors-Ligne",
+  "description": "Créez, signez et envoyez des devis (nettoyage / déménagement / services) même sans connexion.",
   "icons": [
     {
-      "src": "logo.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "src": "logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "logo.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
     }
   ],
   "start_url": ".",

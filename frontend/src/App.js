@@ -29,7 +29,7 @@ function Shell() {
       <Routes>
         <Route path="/" element={<Dashboard />} />
         <Route path="/settings" element={<Settings />} />
-        <Route path="/quote/new" element={<QuoteEditor />} />
+        <Route path="/quote/new" element={<QuoteEditor isNewRoute />} />
         <Route path="/quote/:id" element={<QuoteView />} />
         <Route path="/quote/:id/edit" element={<QuoteEditor />} />
         <Route path="*" element={<Navigate to="/" replace />} />
