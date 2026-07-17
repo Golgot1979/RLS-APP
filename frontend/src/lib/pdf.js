@@ -147,10 +147,54 @@ export async function buildQuotePDF(quote, companyOverride) {
     y += Math.max(lines.length, rlines.length, 1) * 13 + 16;
   };
 
+  const drawContinuationHeader = () => {
+    // Compact header repeated on subsequent pages: small logo, company name,
+    // devis number, client name, date.
+    const startY = M;
+    if (logoDataUrl) {
+      try {
+        doc.addImage(logoDataUrl, 'PNG', M, startY, 34, 30);
+      } catch (err) {
+        console.warn('[pdf] logo (continuation) could not be rendered:', err);
+      }
+    }
+
+    doc.setTextColor(15, 23, 42);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(11);
+    doc.text(company.name, M + 42, startY + 14);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.setTextColor(100, 116, 139);
+    const clientLine = [
+      quote.client?.name,
+      [quote.client?.postalCode, quote.client?.city].filter(Boolean).join(' '),
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    if (clientLine) doc.text(`Client : ${clientLine}`, M + 42, startY + 27);
+
+    // Right side: DEVIS N° + date
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(11);
+    doc.setTextColor(15, 23, 42);
+    doc.text(`DEVIS N° ${quote.quoteNumber || ''}`, pageW - M, startY + 14, { align: 'right' });
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.setTextColor(100, 116, 139);
+    doc.text(formatDate(quote.createdAt), pageW - M, startY + 27, { align: 'right' });
+
+    y = startY + 38;
+    doc.setDrawColor(226, 232, 240);
+    doc.line(M, y, pageW - M, y);
+    y += 12;
+  };
+
   const ensureSpace = (need) => {
     if (y + need > pageH - 100) {
       doc.addPage();
       y = M;
+      drawContinuationHeader();
     }
   };
 
