@@ -231,13 +231,8 @@ export default function QuoteView() {
                   {r.furniture.length > 0 ? (
                     <ul className="mt-1 pl-3 text-sm text-slate-600 space-y-0.5">
                       {r.furniture.map((f) => (
-                        <li key={f.id} className="flex items-center justify-between gap-3">
-                          <span className="truncate">
-                            {f.quantity}× {f.name}
-                          </span>
-                          <span className="tabular-nums text-slate-500 shrink-0">
-                            {formatCHF((Number(f.price) || 0) * (Number(f.quantity) || 0))}
-                          </span>
+                        <li key={f.id}>
+                          {f.quantity}× {f.name}
                         </li>
                       ))}
                     </ul>

@@ -42,9 +42,12 @@ import {
   X,
   Home as HomeIcon,
   Sparkles,
+  BookOpen,
+  CheckCircle2,
 } from 'lucide-react';
 import { buildQuotePDF, pdfFileName } from '@/lib/pdf';
 import { downloadBlob } from '@/lib/share';
+import { DEFAULT_COMPANY } from '@/lib/defaults';
 
 export default function QuoteEditor({ isNewRoute = false }) {
   const { id } = useParams();
@@ -101,12 +104,39 @@ export default function QuoteEditor({ isNewRoute = false }) {
     nav('/');
   };
 
+  const openCGV = () => {
+    // Open the CGV PDF in a new tab (works offline thanks to Service Worker cache)
+    window.open(DEFAULT_COMPANY.cgvUrl, '_blank', 'noopener,noreferrer');
+    if (!quote.cgvRead) {
+      patch({ cgvRead: true });
+      toast.success('CGV ouvertes — vous pouvez maintenant les valider');
+    }
+  };
+
+  const canFinalize = () => {
+    if (!quote.signature?.dataUrl) {
+      toast.error('La signature du client est requise avant de finaliser.');
+      return false;
+    }
+    if (!quote.cgvRead) {
+      toast.error('Le client doit consulter les CGV via le bouton "Lire les CGV" avant de finaliser.');
+      return false;
+    }
+    if (!quote.cgvAccepted) {
+      toast.error('Le client doit accepter les CGV avant de finaliser.');
+      return false;
+    }
+    return true;
+  };
+
   const onSaveAndView = async () => {
+    if (!canFinalize()) return;
     const saved = await persist({ silent: true });
     nav(`/quote/${saved.id}`);
   };
 
   const onDownloadPDF = async () => {
+    if (!canFinalize()) return;
     const saved = await persist({ silent: true });
     const blob = await buildQuotePDF(saved, company);
     downloadBlob(blob, pdfFileName(saved));
@@ -488,25 +518,8 @@ export default function QuoteEditor({ isNewRoute = false }) {
                                 min={1}
                                 testId={`furniture-qty-${f.id}`}
                               />
-                              <div className="flex items-center gap-1.5">
-                                <span className="text-xs text-slate-500 font-semibold">CHF</span>
-                                <Input
-                                  data-testid={`furniture-price-${f.id}`}
-                                  type="number"
-                                  inputMode="decimal"
-                                  step="0.01"
-                                  value={f.price ?? 0}
-                                  onChange={(e) =>
-                                    updateFurniture(room.id, f.id, { price: Number(e.target.value) || 0 })
-                                  }
-                                  className="h-10 w-20 text-right text-sm tabular-nums bg-slate-50 border-slate-300"
-                                />
-                              </div>
-                            </div>
-                            <div className="mt-1.5 text-right text-xs text-slate-500 tabular-nums">
-                              Sous-total :{' '}
-                              <span className="font-semibold text-slate-900" data-testid={`furniture-subtotal-${f.id}`}>
-                                {formatCHF((Number(f.price) || 0) * (Number(f.quantity) || 0))}
+                              <span className="text-xs text-slate-400">
+                                {f.category || 'Divers'}
                               </span>
                             </div>
                           </li>
@@ -733,17 +746,55 @@ export default function QuoteEditor({ isNewRoute = false }) {
               })
             }
           />
-          <div className="mt-3 flex items-start gap-3">
-            <Checkbox
-              id="cgv"
-              data-testid="checkbox-cgv"
-              checked={quote.cgvAccepted}
-              onCheckedChange={(v) => patch({ cgvAccepted: !!v })}
-              className="mt-0.5"
-            />
-            <Label htmlFor="cgv" className="text-sm text-slate-700 leading-relaxed">
-              J'accepte les conditions générales de vente et le présent devis.
-            </Label>
+
+          {/* CGV read + validate */}
+          <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-3">
+            <div className="flex items-center justify-between gap-3 mb-3">
+              <div className="text-xs font-semibold uppercase tracking-wider text-slate-600">
+                Conditions générales
+              </div>
+              {quote.cgvRead && (
+                <span
+                  data-testid="cgv-read-badge"
+                  className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded"
+                >
+                  <CheckCircle2 className="h-3 w-3" /> Consultées
+                </span>
+              )}
+            </div>
+            <Button
+              type="button"
+              data-testid="read-cgv-btn"
+              variant="outline"
+              onClick={openCGV}
+              className="w-full h-11 border-slate-300 gap-2 mb-3"
+            >
+              <BookOpen className="h-4 w-4" />
+              {quote.cgvRead ? 'Relire les CGV' : 'Lire les CGV'}
+            </Button>
+            <div className="flex items-start gap-3">
+              <Checkbox
+                id="cgv"
+                data-testid="checkbox-cgv"
+                checked={quote.cgvAccepted}
+                disabled={!quote.cgvRead}
+                onCheckedChange={(v) => patch({ cgvAccepted: !!v })}
+                className="mt-0.5"
+              />
+              <Label
+                htmlFor="cgv"
+                className={`text-sm leading-relaxed ${
+                  quote.cgvRead ? 'text-slate-700' : 'text-slate-400'
+                }`}
+              >
+                J'accepte les conditions générales de vente et le présent devis.
+              </Label>
+            </div>
+            {!quote.cgvRead && (
+              <p className="mt-2 text-xs text-slate-500 italic">
+                Cliquez d'abord sur "Lire les CGV" pour activer la validation.
+              </p>
+            )}
           </div>
         </Section>
       </main>

@@ -42,3 +42,9 @@ export function formatDateTime(iso) {
 export function uid() {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
+
+// Arrondit à la dizaine de centimes la plus proche (ex: 22.67 → 22.70, 34.27 → 34.30)
+export function roundToDecime(n) {
+  const v = Number(n) || 0;
+  return Math.round(v * 10) / 10;
+}

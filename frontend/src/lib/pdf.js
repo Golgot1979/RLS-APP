@@ -222,10 +222,7 @@ export async function buildQuotePDF(quote, companyOverride) {
       (r.furniture || []).forEach((f) => {
         ensureSpace(14);
         const qty = Number(f.quantity) || 1;
-        const price = Number(f.price) || 0;
-        const line = `   – ${qty}× ${f.name}`;
-        doc.text(line, M + 4, y + 12);
-        doc.text(formatCHF(qty * price), pageW - M - 8, y + 12, { align: 'right' });
+        doc.text(`   – ${qty}× ${f.name}`, M + 4, y + 12);
         y += 13;
       });
     });

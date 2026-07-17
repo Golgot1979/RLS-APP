@@ -1,4 +1,4 @@
-import { uid } from './format';
+import { uid, roundToDecime } from './format';
 
 // Default (fallback) company info. Actual live values are loaded from IndexedDB
 // via AppContext and can be edited from the Settings screen.
@@ -268,16 +268,18 @@ export function createEmptyQuote() {
     discount: 0,
     overrideTotal: null,
     notes: '',
+    cgvRead: false,
     cgvAccepted: false,
     signature: null,
   };
 }
 
 export function roomSubtotal(room) {
-  return (room?.furniture || []).reduce(
+  const raw = (room?.furniture || []).reduce(
     (s, f) => s + (Number(f.price) || 0) * (Number(f.quantity) || 0),
     0
   );
+  return roundToDecime(raw);
 }
 
 export function computeTotals(quote) {
