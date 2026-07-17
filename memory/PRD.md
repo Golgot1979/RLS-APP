@@ -45,6 +45,11 @@ Application PWA hors-ligne pour créer, sauvegarder, signer et envoyer par email
 - ✅ Réglages : toggle PIN, réinitialiser PIN
 - ✅ Indicateur en ligne / hors ligne + bouton "Installer l'app"
 
+## Implemented (2026-02-01 · iteration 2)
+- ✅ **Écran Réglages Entreprise** éditable : nom, tagline, adresse complète (rue + NPA + localité), téléphone, email, site web, IBAN, N° TVA. Persistance IndexedDB, propagation immédiate à l'en-tête Dashboard, PDF (header + footer) et emails.
+- ✅ **Compteur séquentiel** de devis : `DEV-YYYY-####` incrémenté à chaque nouveau devis (et à chaque duplication), remise à zéro chaque année, bouton "Réinitialiser le compteur" dans Réglages, affichage du prochain numéro.
+- ✅ **Export/Import JSON** : export de tous les devis + réglages + compteur dans un fichier `rls-devis-export-YYYY-MM-DD.json`, import avec choix MERGE (fusion) ou REPLACE (remplacement) + protection anti-régression sur le compteur.
+
 ## Prioritized backlog (post V1)
 - **P1** — Édition en profondeur des informations entreprise (adresse, IBAN, N° TVA, contact) directement depuis Réglages, avec mise à jour instantanée du PDF
 - **P1** — Numérotation automatique séquentielle des devis (compteur en Settings) au lieu d'aléatoire
