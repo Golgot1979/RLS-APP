@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { getQuote, deleteQuote, saveQuote } from '@/lib/db';
-import { computeTotals, COMPANY } from '@/lib/defaults';
+import { computeTotals } from '@/lib/defaults';
 import { formatCHF, formatDate, uid } from '@/lib/format';
+import { useApp } from '@/context/AppContext';
 import { Button } from '@/components/ui/button';
 import { buildQuotePDF, pdfFileName } from '@/lib/pdf';
 import { sharePDF, downloadBlob } from '@/lib/share';
@@ -21,6 +22,7 @@ export default function QuoteView() {
   const { id } = useParams();
   const nav = useNavigate();
   const [quote, setQuote] = useState(null);
+  const { company, getNextQuoteNumber } = useApp();
 
   useEffect(() => {
     (async () => {
@@ -39,24 +41,25 @@ export default function QuoteView() {
   const totals = computeTotals(quote);
 
   const onDownload = async () => {
-    const blob = await buildQuotePDF(quote);
+    const blob = await buildQuotePDF(quote, company);
     downloadBlob(blob, pdfFileName(quote));
     toast.success('PDF téléchargé');
   };
 
   const onSend = async () => {
-    const blob = await buildQuotePDF(quote);
-    const res = await sharePDF({ quote, blob, filename: pdfFileName(quote) });
+    const blob = await buildQuotePDF(quote, company);
+    const res = await sharePDF({ quote, blob, filename: pdfFileName(quote), company });
     if (res.method === 'web-share') toast.success('Devis envoyé via l’app mail');
     else if (res.method === 'mailto') toast.success('PDF téléchargé — mail ouvert');
   };
 
   const onDuplicate = async () => {
     const now = new Date().toISOString();
+    const newNumber = await getNextQuoteNumber();
     const copy = {
       ...quote,
       id: uid(),
-      quoteNumber: `DEV-${new Date().getFullYear()}-${Math.floor(Math.random() * 9000 + 1000)}`,
+      quoteNumber: newNumber,
       createdAt: now,
       updatedAt: now,
       status: 'draft',
@@ -267,7 +270,7 @@ export default function QuoteView() {
         )}
 
         <div className="text-center text-xs text-slate-400 pt-2">
-          {COMPANY.name} · {COMPANY.tagline}
+          {company.name} · {company.tagline}
         </div>
 
         <div className="flex gap-2">

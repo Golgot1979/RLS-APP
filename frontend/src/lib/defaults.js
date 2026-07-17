@@ -1,12 +1,18 @@
 import { uid } from './format';
 
-export const COMPANY = {
+// Default (fallback) company info. Actual live values are loaded from IndexedDB
+// via AppContext and can be edited from the Settings screen.
+export const DEFAULT_COMPANY = {
   name: 'RLS Facility Sàrl',
   tagline: "La propreté, c'est nous !",
   address: '',
+  postalCode: '',
+  city: '',
   phone: '',
   email: '',
+  website: '',
   iban: '',
+  vatNumber: '',
   logoUrl: '/logo.png',
   cgvUrl: '/cgv.pdf',
 };
@@ -47,11 +53,13 @@ export const DEFAULT_FORMULAS = () => [
   { id: 'premium', label: 'Premium', description: 'Clé en main : emballage complet, transport, remontage, nettoyage', price: 0, selected: false },
 ];
 
+// Build a blank quote skeleton. quoteNumber is set by the caller
+// via getNextQuoteNumber() (async) to keep sequential numbering.
 export function createEmptyQuote() {
   const now = new Date().toISOString();
   return {
     id: uid(),
-    quoteNumber: `DEV-${new Date().getFullYear()}-${Math.floor(Math.random() * 9000 + 1000)}`,
+    quoteNumber: '',
     createdAt: now,
     updatedAt: now,
     status: 'draft',
@@ -93,7 +101,8 @@ export function computeTotals(quote) {
   let totalTTC = totalHT + tvaAmount;
 
   const override = quote.overrideTotal;
-  const isOverridden = override !== null && override !== undefined && override !== '' && !Number.isNaN(Number(override));
+  const isOverridden =
+    override !== null && override !== undefined && override !== '' && !Number.isNaN(Number(override));
   if (isOverridden) {
     totalTTC = Number(override);
   }

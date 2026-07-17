@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { listQuotes, deleteQuote, saveQuote } from '@/lib/db';
 import { formatCHF, formatDateTime, uid } from '@/lib/format';
-import { computeTotals, COMPANY } from '@/lib/defaults';
+import { computeTotals } from '@/lib/defaults';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { OfflineIndicator } from '@/components/OfflineIndicator';
@@ -27,7 +27,7 @@ export default function Dashboard() {
   const [q, setQ] = useState('');
   const [loading, setLoading] = useState(true);
   const nav = useNavigate();
-  const { pinEnabled, pin, lock } = useApp();
+  const { pinEnabled, pin, lock, company, getNextQuoteNumber } = useApp();
 
   const load = async () => {
     setLoading(true);
@@ -71,10 +71,11 @@ export default function Dashboard() {
 
   const onDuplicate = async (item) => {
     const now = new Date().toISOString();
+    const newNumber = await getNextQuoteNumber();
     const copy = {
       ...item,
       id: uid(),
-      quoteNumber: `DEV-${new Date().getFullYear()}-${Math.floor(Math.random() * 9000 + 1000)}`,
+      quoteNumber: newNumber,
       createdAt: now,
       updatedAt: now,
       status: 'draft',
@@ -95,10 +96,10 @@ export default function Dashboard() {
             <Logo size={36} />
             <div className="leading-tight">
               <div className="text-sm font-semibold text-slate-900" style={{ fontFamily: 'Outfit, sans-serif' }}>
-                {COMPANY.name}
+                {company.name}
               </div>
               <div className="text-[10px] uppercase tracking-[0.12em] text-amber-500 font-bold italic">
-                {COMPANY.tagline}
+                {company.tagline}
               </div>
             </div>
           </div>

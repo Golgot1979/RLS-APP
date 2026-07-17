@@ -1,13 +1,13 @@
-import { COMPANY } from './defaults';
+import { DEFAULT_COMPANY } from './defaults';
 import { formatCHF } from './format';
 import { computeTotals } from './defaults';
 
-export function defaultEmailSubject(quote) {
+export function defaultEmailSubject(quote, company = DEFAULT_COMPANY) {
   const nb = quote.quoteNumber ? ` ${quote.quoteNumber}` : '';
-  return `Votre devis${nb} - ${COMPANY.name}`;
+  return `Votre devis${nb} - ${company.name}`;
 }
 
-export function defaultEmailBody(quote) {
+export function defaultEmailBody(quote, company = DEFAULT_COMPANY) {
   const totals = computeTotals(quote);
   const name = quote?.client?.name?.split(' ')[0] || 'Madame, Monsieur';
   return `Bonjour ${name},
@@ -17,19 +17,19 @@ Veuillez trouver ci-joint votre devis (N° ${quote.quoteNumber}) d'un montant de
 Nous restons à votre disposition pour toute question ou modification.
 
 Cordialement,
-${COMPANY.name}
-${COMPANY.tagline}`;
+${company.name}
+${company.tagline}`;
 }
 
 // Try native share (mobile). Falls back to mailto + download.
-export async function sharePDF({ quote, blob, filename }) {
-  const subject = defaultEmailSubject(quote);
-  const body = defaultEmailBody(quote);
+export async function sharePDF({ quote, blob, filename, company }) {
+  const co = { ...DEFAULT_COMPANY, ...(company || {}) };
+  const subject = defaultEmailSubject(quote, co);
+  const body = defaultEmailBody(quote, co);
   const to = quote?.client?.email || '';
 
   const file = new File([blob], filename, { type: 'application/pdf' });
 
-  // Prefer Web Share Level 2 (files)
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
     try {
       await navigator.share({
@@ -40,11 +40,9 @@ export async function sharePDF({ quote, blob, filename }) {
       return { method: 'web-share' };
     } catch (e) {
       if (e && e.name === 'AbortError') return { method: 'cancelled' };
-      // fall through to mailto fallback
     }
   }
 
-  // Fallback: download PDF, then open mailto
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;

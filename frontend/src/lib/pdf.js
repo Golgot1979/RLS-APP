@@ -1,6 +1,6 @@
 import { jsPDF } from 'jspdf';
 import { PDFDocument } from 'pdf-lib';
-import { COMPANY, computeTotals } from './defaults';
+import { DEFAULT_COMPANY, computeTotals } from './defaults';
 import { formatCHF, formatDate } from './format';
 
 // Cached asset loads
@@ -25,20 +25,20 @@ async function fetchAsBytes(url) {
   return new Uint8Array(await res.arrayBuffer());
 }
 
-async function getLogo() {
+async function getLogo(url) {
   if (_logoDataUrl) return _logoDataUrl;
   try {
-    _logoDataUrl = await fetchAsDataUrl(COMPANY.logoUrl);
+    _logoDataUrl = await fetchAsDataUrl(url);
   } catch {
     _logoDataUrl = null;
   }
   return _logoDataUrl;
 }
 
-async function getCGVBytes() {
+async function getCGVBytes(url) {
   if (_cgvBytes) return _cgvBytes;
   try {
-    _cgvBytes = await fetchAsBytes(COMPANY.cgvUrl);
+    _cgvBytes = await fetchAsBytes(url);
   } catch {
     _cgvBytes = null;
   }
@@ -46,8 +46,12 @@ async function getCGVBytes() {
 }
 
 // Build the devis PDF as a Blob (jsPDF), then merge CGV pages at the end.
-export async function buildQuotePDF(quote) {
-  const [logoDataUrl, cgvBytes] = await Promise.all([getLogo(), getCGVBytes()]);
+export async function buildQuotePDF(quote, companyOverride) {
+  const company = { ...DEFAULT_COMPANY, ...(companyOverride || {}) };
+  const [logoDataUrl, cgvBytes] = await Promise.all([
+    getLogo(company.logoUrl),
+    getCGVBytes(company.cgvUrl),
+  ]);
 
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
   const pageW = doc.internal.pageSize.getWidth();
@@ -75,11 +79,24 @@ export async function buildQuotePDF(quote) {
     doc.setTextColor(15, 23, 42);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(15);
-    doc.text(COMPANY.name, M + 82, y + 22);
+    doc.text(company.name, M + 82, y + 20);
     doc.setFont('helvetica', 'italic');
-    doc.setFontSize(10);
-    doc.setTextColor(245, 158, 11); // amber, matching logo yellow
-    doc.text(COMPANY.tagline, M + 82, y + 40);
+    doc.setFontSize(9);
+    doc.setTextColor(245, 158, 11);
+    doc.text(company.tagline, M + 82, y + 34);
+
+    // Compact company coordinates
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.setTextColor(100, 116, 139);
+    const addressLine = [company.address, [company.postalCode, company.city].filter(Boolean).join(' ')]
+      .filter(Boolean)
+      .join(' · ');
+    const contactLine = [company.phone && `Tél ${company.phone}`, company.email, company.website]
+      .filter(Boolean)
+      .join(' · ');
+    if (addressLine) doc.text(addressLine, M + 82, y + 48);
+    if (contactLine) doc.text(contactLine, M + 82, y + 58);
 
     // Right: DEVIS block
     doc.setFont('helvetica', 'bold');
@@ -311,14 +328,18 @@ export async function buildQuotePDF(quote) {
 
   // Footer
   const stampCGVMention = 'CGV annexées au présent document.';
+  const legalLine = [company.iban && `IBAN ${company.iban}`, company.vatNumber && `N° TVA ${company.vatNumber}`]
+    .filter(Boolean)
+    .join('  ·  ');
   const pageCount = doc.getNumberOfPages();
   for (let i = 1; i <= pageCount; i++) {
     doc.setPage(i);
     doc.setFontSize(8);
     doc.setTextColor(148, 163, 184);
-    doc.text(`${COMPANY.name} · ${COMPANY.tagline}`, M, pageH - 24);
-    doc.text(stampCGVMention, pageW / 2, pageH - 24, { align: 'center' });
-    doc.text(`Page ${i}/${pageCount}`, pageW - M, pageH - 24, { align: 'right' });
+    doc.text(`${company.name} · ${company.tagline}`, M, pageH - 30);
+    if (legalLine) doc.text(legalLine, M, pageH - 20);
+    doc.text(stampCGVMention, pageW / 2, pageH - 20, { align: 'center' });
+    doc.text(`Page ${i}/${pageCount}`, pageW - M, pageH - 20, { align: 'right' });
   }
 
   const devisBytes = new Uint8Array(doc.output('arraybuffer'));

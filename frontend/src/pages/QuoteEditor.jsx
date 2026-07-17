@@ -8,6 +8,7 @@ import {
   FURNITURE_CATEGORIES,
 } from '@/lib/defaults';
 import { uid, formatCHF } from '@/lib/format';
+import { useApp } from '@/context/AppContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -55,11 +56,14 @@ export default function QuoteEditor({ isNewRoute = false }) {
   const isNew = isNewRoute || !id || id === 'new';
   const [quote, setQuote] = useState(null);
   const [saving, setSaving] = useState(false);
+  const { company, getNextQuoteNumber } = useApp();
 
   useEffect(() => {
     (async () => {
       if (isNew) {
-        setQuote(createEmptyQuote());
+        const fresh = createEmptyQuote();
+        fresh.quoteNumber = await getNextQuoteNumber();
+        setQuote(fresh);
       } else {
         const q = await getQuote(id);
         if (!q) {
@@ -70,7 +74,8 @@ export default function QuoteEditor({ isNewRoute = false }) {
         setQuote(q);
       }
     })();
-  }, [id, isNew, nav]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, isNew]);
 
   const totals = useMemo(() => (quote ? computeTotals(quote) : null), [quote]);
 
@@ -107,7 +112,7 @@ export default function QuoteEditor({ isNewRoute = false }) {
 
   const onDownloadPDF = async () => {
     const saved = await persist({ silent: true });
-    const blob = await buildQuotePDF(saved);
+    const blob = await buildQuotePDF(saved, company);
     downloadBlob(blob, pdfFileName(saved));
     toast.success('PDF généré');
   };

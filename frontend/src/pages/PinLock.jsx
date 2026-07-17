@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useApp } from '@/context/AppContext';
 import { Delete } from 'lucide-react';
-import { COMPANY } from '@/lib/defaults';
 import { Logo } from '@/components/Logo';
 
 export default function PinLock() {
-  const { pin, setPin, unlock } = useApp();
+  const { pin, setPin, unlock, company } = useApp();
   const [entered, setEntered] = useState('');
   const [shake, setShake] = useState(false);
   const [confirming, setConfirming] = useState('');
@@ -65,7 +64,7 @@ export default function PinLock() {
   const subByStep = {
     create: 'Ce code protège l’accès aux devis sur cet appareil.',
     confirm: 'Ressaisissez le même code pour confirmer.',
-    unlock: 'Bienvenue chez ' + COMPANY.name,
+    unlock: 'Bienvenue chez ' + company.name,
   };
 
   return (
