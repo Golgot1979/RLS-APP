@@ -1,0 +1,23 @@
+{
+  "summary": "Frontend E2E testing of furniture pricing bug-fix on RLS Facility PWA. Verified default services (2 items: Déplacement 65 CHF, Démontage 250 CHF), default formulas (0/100/250), furniture dropdown with prices per room (Salon, Chambre, custom→Générique), price pre-fill on selection, per-item subtotal, per-room subtotal, global totals including furnitureHT, and PDF export. All targeted flows PASS.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "PDF export produced a ~12 MB file for an empty devis with no signature/logo customisation. Likely embedded logo/CGV assets are large (base64 PNG/PDF). Consider compressing or lazy-loading assets in /app/frontend/src/lib/pdf.js to reduce file size for email/share workflows.",
+    "QuoteEditor.jsx is ~815 lines; consider extracting RoomAccordion + FurnitureItem sub-components for maintainability (soft violation of the 700-line guideline)."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a", "frontend": "100%"},
+  "test_credentials": "PIN 1234 (created fresh on first launch, confirmed 1234).",
+  "seed_data_creation": "None - IndexedDB storage; new quote DEV-2026-0001 created during test flow.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Bug-fix validated: Salon dropdown displays 'Canapé 2 p. 34.00 CHF' … 'Piano 120.33 CHF'; selecting Canapé 2 p. pre-fills furniture-price at 34 and furniture-subtotal at 34.00 CHF; room-subtotal shows 34.00 CHF; total-ttc = 377.27 CHF (services 315 + meubles 34 = 349 HT, TVA 8.1% = 28.27). Chambre dropdown reacts correctly (Lit 1 p. 34, Lit 2 p. 56.67, Armoire 56.67…). Custom room ('Ma pièce test') falls back to catalogue Générique. Formule Plus adds 100 CHF (TTC=448.62). PDF export triggers download successfully. Note: PDF size is ~12MB (see code review).",
+  "rca of the issue": "Not applicable - the reported bug (missing furniture prices) has been fixed. FURNITURE_PRESETS in /app/frontend/src/lib/defaults.js now contains ~140 items across 14 rooms with CHF prices from Devis OK +1.html. addFurniture() in QuoteEditor.jsx accepts and stores price. computeTotals() correctly includes furnitureHT."
+}

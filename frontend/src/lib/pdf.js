@@ -1,6 +1,6 @@
 import { jsPDF } from 'jspdf';
 import { PDFDocument } from 'pdf-lib';
-import { DEFAULT_COMPANY, computeTotals } from './defaults';
+import { DEFAULT_COMPANY, computeTotals, roomSubtotal } from './defaults';
 import { formatCHF, formatDate } from './format';
 
 // Cached asset loads
@@ -210,18 +210,22 @@ export async function buildQuotePDF(quote, companyOverride) {
   }
 
   if ((quote.rooms || []).length > 0) {
-    drawSectionTitle('Inventaire des pièces (à titre indicatif)');
+    drawSectionTitle('Inventaire par pièce');
     doc.setFontSize(10);
     (quote.rooms || []).forEach((r) => {
-      ensureSpace(16);
+      ensureSpace(20);
       doc.setFont('helvetica', 'bold');
       doc.text(`• ${r.name || 'Pièce'}`, M, y + 12);
+      doc.text(formatCHF(roomSubtotal(r)), pageW - M - 8, y + 12, { align: 'right' });
       y += 14;
       doc.setFont('helvetica', 'normal');
       (r.furniture || []).forEach((f) => {
         ensureSpace(14);
-        const cat = f.category ? ` (${f.category})` : '';
-        doc.text(`   – ${f.quantity || 1}× ${f.name}${cat}`, M + 4, y + 12);
+        const qty = Number(f.quantity) || 1;
+        const price = Number(f.price) || 0;
+        const line = `   – ${qty}× ${f.name}`;
+        doc.text(line, M + 4, y + 12);
+        doc.text(formatCHF(qty * price), pageW - M - 8, y + 12, { align: 'right' });
         y += 13;
       });
     });
@@ -246,6 +250,7 @@ export async function buildQuotePDF(quote, companyOverride) {
   };
 
   rightLabel('Sous-total prestations', totals.servicesHT);
+  if (totals.furnitureHT > 0) rightLabel('Sous-total meubles', totals.furnitureHT);
   if (totals.formulaHT > 0) rightLabel('Formule', totals.formulaHT);
   if (totals.discount > 0) rightLabel('Remise', -totals.discount);
   rightLabel('Total HT', totals.totalHT, true);

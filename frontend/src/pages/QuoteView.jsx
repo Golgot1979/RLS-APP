@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { getQuote, deleteQuote, saveQuote } from '@/lib/db';
-import { computeTotals } from '@/lib/defaults';
+import { computeTotals, roomSubtotal } from '@/lib/defaults';
 import { formatCHF, formatDate, uid } from '@/lib/format';
 import { useApp } from '@/context/AppContext';
 import { Button } from '@/components/ui/button';
@@ -224,13 +224,20 @@ export default function QuoteView() {
             <ul className="space-y-3">
               {quote.rooms.map((r) => (
                 <li key={r.id}>
-                  <div className="text-sm font-semibold text-slate-900">{r.name}</div>
+                  <div className="flex items-center justify-between text-sm font-semibold text-slate-900">
+                    <span>{r.name}</span>
+                    <span className="tabular-nums">{formatCHF(roomSubtotal(r))}</span>
+                  </div>
                   {r.furniture.length > 0 ? (
                     <ul className="mt-1 pl-3 text-sm text-slate-600 space-y-0.5">
                       {r.furniture.map((f) => (
-                        <li key={f.id}>
-                          {f.quantity}× {f.name}
-                          {f.category ? <span className="text-slate-400"> · {f.category}</span> : null}
+                        <li key={f.id} className="flex items-center justify-between gap-3">
+                          <span className="truncate">
+                            {f.quantity}× {f.name}
+                          </span>
+                          <span className="tabular-nums text-slate-500 shrink-0">
+                            {formatCHF((Number(f.price) || 0) * (Number(f.quantity) || 0))}
+                          </span>
                         </li>
                       ))}
                     </ul>

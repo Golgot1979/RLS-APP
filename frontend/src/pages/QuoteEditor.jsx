@@ -5,7 +5,10 @@ import {
   createEmptyQuote,
   computeTotals,
   ROOM_PRESETS,
-  FURNITURE_CATEGORIES,
+  getFurniturePresetsForRoom,
+  ELECTRONICS_PRESETS,
+  GENERIC_PRESETS,
+  roomSubtotal,
 } from '@/lib/defaults';
 import { uid, formatCHF } from '@/lib/format';
 import { useApp } from '@/context/AppContext';
@@ -134,11 +137,11 @@ export default function QuoteEditor({ isNewRoute = false }) {
     patch({ rooms: quote.rooms.map((r) => (r.id === rid ? { ...r, ...partial } : r)) });
   const removeRoom = (rid) => patch({ rooms: quote.rooms.filter((r) => r.id !== rid) });
 
-  const addFurniture = (rid, name, category = '') => {
+  const addFurniture = (rid, name, price = 0, category = '') => {
     updateRoom(rid, {
       furniture: [
         ...(quote.rooms.find((r) => r.id === rid)?.furniture || []),
-        { id: uid(), name: name || 'Meuble', category, quantity: 1 },
+        { id: uid(), name: name || 'Meuble', category, price: Number(price) || 0, quantity: 1 },
       ],
     });
   };
@@ -424,8 +427,16 @@ export default function QuoteEditor({ isNewRoute = false }) {
                     <div className="flex items-center gap-2 min-w-0 flex-1 text-left">
                       <HomeIcon className="h-4 w-4 text-slate-500 shrink-0" />
                       <span className="font-medium text-slate-900 truncate">{room.name}</span>
-                      <span className="ml-auto mr-2 text-xs text-slate-500 font-medium">
-                        {room.furniture.length} {room.furniture.length > 1 ? 'items' : 'item'}
+                      <span className="ml-auto mr-2 flex items-center gap-2">
+                        <span className="text-xs text-slate-500 font-medium">
+                          {room.furniture.length}
+                        </span>
+                        <span
+                          className="text-xs font-semibold text-slate-900 tabular-nums"
+                          data-testid={`room-subtotal-${room.id}`}
+                        >
+                          {formatCHF(roomSubtotal(room))}
+                        </span>
                       </span>
                     </div>
                   </AccordionTrigger>
@@ -471,13 +482,32 @@ export default function QuoteEditor({ isNewRoute = false }) {
                               </button>
                             </div>
                             <div className="mt-2 flex items-center justify-between gap-2">
-                              <span className="text-xs text-slate-500">{f.category || 'Divers'}</span>
                               <Stepper
                                 value={f.quantity}
                                 onChange={(v) => updateFurniture(room.id, f.id, { quantity: v })}
                                 min={1}
                                 testId={`furniture-qty-${f.id}`}
                               />
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-xs text-slate-500 font-semibold">CHF</span>
+                                <Input
+                                  data-testid={`furniture-price-${f.id}`}
+                                  type="number"
+                                  inputMode="decimal"
+                                  step="0.01"
+                                  value={f.price ?? 0}
+                                  onChange={(e) =>
+                                    updateFurniture(room.id, f.id, { price: Number(e.target.value) || 0 })
+                                  }
+                                  className="h-10 w-20 text-right text-sm tabular-nums bg-slate-50 border-slate-300"
+                                />
+                              </div>
+                            </div>
+                            <div className="mt-1.5 text-right text-xs text-slate-500 tabular-nums">
+                              Sous-total :{' '}
+                              <span className="font-semibold text-slate-900" data-testid={`furniture-subtotal-${f.id}`}>
+                                {formatCHF((Number(f.price) || 0) * (Number(f.quantity) || 0))}
+                              </span>
                             </div>
                           </li>
                         ))}
@@ -495,24 +525,61 @@ export default function QuoteEditor({ isNewRoute = false }) {
                           <Plus className="h-4 w-4" /> Ajouter un meuble
                         </Button>
                       </DropdownMenuTrigger>
-                      <DropdownMenuContent align="start" className="max-h-72 overflow-auto">
-                        {Object.entries(FURNITURE_CATEGORIES).map(([cat, items]) => (
-                          <div key={cat}>
-                            <DropdownMenuLabel>{cat}</DropdownMenuLabel>
-                            {items.map((name) => (
+                      <DropdownMenuContent align="start" className="max-h-80 overflow-auto w-64">
+                        {(() => {
+                          const preset = getFurniturePresetsForRoom(room.name);
+                          return (
+                            <>
+                              <DropdownMenuLabel>{preset.label}</DropdownMenuLabel>
+                              {preset.items.map((it) => (
+                                <DropdownMenuItem
+                                  key={`${preset.label}-${it.name}`}
+                                  onClick={() => addFurniture(room.id, it.name, it.price, preset.label)}
+                                  className="flex justify-between gap-3"
+                                >
+                                  <span className="truncate">{it.name}</span>
+                                  <span className="text-xs tabular-nums text-slate-500 shrink-0">
+                                    {formatCHF(it.price)}
+                                  </span>
+                                </DropdownMenuItem>
+                              ))}
+                              <DropdownMenuSeparator />
+                              <DropdownMenuLabel>Électronique</DropdownMenuLabel>
+                              {ELECTRONICS_PRESETS.map((it) => (
+                                <DropdownMenuItem
+                                  key={`elec-${it.name}`}
+                                  onClick={() => addFurniture(room.id, it.name, it.price, 'Électronique')}
+                                  className="flex justify-between gap-3"
+                                >
+                                  <span className="truncate">{it.name}</span>
+                                  <span className="text-xs tabular-nums text-slate-500 shrink-0">
+                                    {formatCHF(it.price)}
+                                  </span>
+                                </DropdownMenuItem>
+                              ))}
+                              <DropdownMenuSeparator />
+                              <DropdownMenuLabel>Générique</DropdownMenuLabel>
+                              {GENERIC_PRESETS.map((it) => (
+                                <DropdownMenuItem
+                                  key={`gen-${it.name}`}
+                                  onClick={() => addFurniture(room.id, it.name, it.price, 'Divers')}
+                                  className="flex justify-between gap-3"
+                                >
+                                  <span className="truncate">{it.name}</span>
+                                  <span className="text-xs tabular-nums text-slate-500 shrink-0">
+                                    {formatCHF(it.price)}
+                                  </span>
+                                </DropdownMenuItem>
+                              ))}
+                              <DropdownMenuSeparator />
                               <DropdownMenuItem
-                                key={name}
-                                onClick={() => addFurniture(room.id, name, cat)}
+                                onClick={() => addFurniture(room.id, 'Meuble personnalisé', 0, 'Divers')}
                               >
-                                {name}
+                                <Plus className="h-4 w-4 mr-2" /> Personnalisé
                               </DropdownMenuItem>
-                            ))}
-                            <DropdownMenuSeparator />
-                          </div>
-                        ))}
-                        <DropdownMenuItem onClick={() => addFurniture(room.id, 'Meuble personnalisé', 'Divers')}>
-                          <Plus className="h-4 w-4 mr-2" /> Personnalisé
-                        </DropdownMenuItem>
+                            </>
+                          );
+                        })()}
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </AccordionContent>
@@ -569,6 +636,9 @@ export default function QuoteEditor({ isNewRoute = false }) {
         <Section title="Totaux" testId="section-totals">
           <div className="space-y-2 text-sm">
             <Row label="Sous-total prestations" value={formatCHF(totals.servicesHT)} />
+            {totals.furnitureHT > 0 && (
+              <Row label="Sous-total meubles" value={formatCHF(totals.furnitureHT)} />
+            )}
             {totals.formulaHT > 0 && <Row label="Formule" value={formatCHF(totals.formulaHT)} />}
             <div className="flex items-center justify-between py-1">
               <span className="text-slate-600">Remise</span>
